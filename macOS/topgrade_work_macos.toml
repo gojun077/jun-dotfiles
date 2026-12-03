@@ -32,7 +32,7 @@
 
 # Disable specific steps - same options as the command line flag
 # disable = ["system", "emacs"]
-disable = ["cursor", "emacs", "antigravity_cli"]
+disable = ["cursor", "emacs", "antigravity_cli", "yarn"]
 
 # Ignore failures for these steps
 # ignore_failures = ["powershell"]
