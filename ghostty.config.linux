@@ -4,7 +4,7 @@
 #
 # - Created on: Wed 24 Sep 2025
 # - Created by: gopeterjun@naver.com
-# - Last Updated: Sun 30 Aug 2026
+# - Last Updated: Sat 05 Dec 2026
 #
 # This is the configuration file for Ghostty.
 #
@@ -63,3 +63,10 @@ cursor-style-blink = true
 cursor-invert-fg-bg = true
 
 gtk-tabs-location = hidden
+
+# Ignore OSC 52 clipboard writes. Apps that copy both natively (wl-copy)
+# and via OSC 52 (Amp, Claude Code, opencode, tmux) trigger a GTK Wayland
+# bug that makes Ghostty paste stale clipboard contents until restarted.
+# https://gitlab.gnome.org/GNOME/gtk/-/work_items/8446
+# Cost: remote OSC 52 copies over SSH no longer reach the local clipboard.
+clipboard-write = deny
