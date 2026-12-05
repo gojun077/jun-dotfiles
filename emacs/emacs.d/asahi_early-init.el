@@ -3,12 +3,24 @@
 ;; 'early-init.el' for Asahilinux Fedora Remix
 ;; Created on: Sat 28 Jun 2025
 ;; Created by: gopeterjun@naver.com
-;; Last Updated: Sat 13 Sep 2025
+;; Last Updated: Sat 05 Dec 2026
 ;;
 ;; Settings loaded before package system and GUI are initialized
 ;; These configs are for Emacs 30.1 and higher.
 ;;; Code:
 
+
+;; Fedora's cmake-data and rpmdevtools ship site-start.d files without a
+;; `lexical-binding' cookie. Emacs loads site-start.d before this file and
+;; displays the resulting warnings after init, so suppress just those two.
+;; Bugzilla upstream: https://bugzilla.redhat.com/show_bug.cgi?id=2535610
+;; https://bugzilla.redhat.com/show_bug.cgi?id=2524933
+(with-eval-after-load 'warnings
+  (dolist (file '("cmake-init.el" "rpmdev-init.el"))
+    (add-to-list 'warning-suppress-log-types
+                 `(files missing-lexbind-cookie
+                         ,(concat "/usr/share/emacs/site-lisp/site-start.d/"
+                                  file)))))
 
 ;; Completely disable package.el
 (setq package-enable-at-startup nil)
