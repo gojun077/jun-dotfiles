@@ -3,7 +3,7 @@
 #
 # Created On: Sometime during Nov 2019
 # Created by: gopeterjun@naver.com
-# Last Updated: Tue 27 Oct 2026
+# Last Updated: Wed 02 Dec 2026
 
 # If not running interactively, don't do anything
 #[[ $- != *i* ]] && return
@@ -44,6 +44,13 @@ if [[ $- == *i* ]]; then
   /opt/homebrew/bin/fastfetch
 fi
 
+# GHCR npm auth for north: always use the cohere account, only for pnpm.
+# Not exported globally so `gh auth switch` keeps working.
+pnpm() {
+  GITHUB_TOKEN="$(env -u GITHUB_TOKEN -u GH_TOKEN gh auth token --user peterjunkoh-cohere 2>/dev/null)" \
+    command pnpm "$@"
+}
+
 eval "$(fzf --bash)"
 # C-t fuzzy file/dir selection
 # C-r fuzzy history search
@@ -62,6 +69,7 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME/bin:$PATH" ;;
 esac
 # pnpm end
+
 
 # Rex terminal multiplexer CLI and Bash completion
 if [[ -n "${REX_BIN_DIR:-}" ]]; then

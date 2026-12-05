@@ -44,3 +44,7 @@ if [[ $- == *i* ]]; then
   fastfetch
 fi
 # vim: ts=2 sw=2 et :
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/jundora/.local/bin:$PATH"
