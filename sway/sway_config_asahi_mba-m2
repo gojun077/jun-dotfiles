@@ -145,6 +145,10 @@ input "1133:45938:Logi_K855_Keyboard" {
     # Start your launcher
     bindsym $mod+d exec $menu
 
+    # Push-to-talk dictation (Cohere Transcribe 2): press to record, press
+    # again to type the transcript into the focused window
+    bindsym $mod+Shift+d exec ~/dotfiles/bin/dictate-toggle
+
     # Drag floating windows by holding down $mod and left mouse button.
     # Resize them with right mouse button + $mod.
     # Despite the name, also works for non-floating windows.

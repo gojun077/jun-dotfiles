@@ -7,7 +7,45 @@
 #
 # Created on: Sun 20 Jul 2025
 # Created by: gopeterjun@naver.com
-# Last Updated: Sun 20 Jul 2025
+# Last Updated: Sun 13 Dec 2026
 
 # I often use this Macbook Air for k3s cluster admin (homelab)
 alias kubectl='k3s kubectl'
+
+# Record from the mic until Enter, then transcribe locally with Cohere
+# Transcribe 2 (CrispASR, Vulkan on the M2 GPU). Prints a clean transcript.
+# Language defaults to English; override with -l or DICTATE_LANG.
+# Codes: ar de el en es fr it ja ko nl pl pt vi zh, or auto (weak under 4 s).
+# Usage: dictate [-l LANG]
+# Only the transcript goes to stdout, so `dictate | wl-copy` and
+# `amp -x "$(dictate)"` work; prompts and model logs go to stderr.
+# The body runs in a subshell so the INT trap and cleanup stay local.
+dictate() (
+    local lang="${DICTATE_LANG:-en}"
+    local crispasr_dir="$HOME/Documents/local_build/CrispASR"
+    local model="$crispasr_dir/models/cohere-transcribe-2-q5_k.gguf"
+    case "$1" in
+        -l|--lang) lang="${2:?dictate: -l needs a language code}" ;;
+        -h|--help) echo "Usage: dictate [-l LANG]  (default: \${DICTATE_LANG:-en})"; return 0 ;;
+        "") ;;
+        *) echo "dictate: unknown option '$1'" >&2; return 2 ;;
+    esac
+
+    local wav rec
+    wav="$(mktemp /tmp/dictation_XXXXXX.wav)" || return 1
+    trap 'rm -f "$wav"' EXIT
+    # Enter stops recording. Ctrl+C cancels; it would also kill the other
+    # side of a pipe, so it cannot double as "stop".
+    trap 'kill "$rec" 2>/dev/null; exit 130' INT
+
+    echo "🎙️ Recording ($lang)... Press Enter to stop, Ctrl+C to cancel." >&2
+    arecord -q -f S16_LE -r 16000 -c 1 "$wav" &
+    rec=$!
+    read -r -s </dev/tty
+    kill -INT "$rec"
+    wait "$rec"
+
+    echo "📝 Transcribing..." >&2
+    "$crispasr_dir/build/bin/crispasr" --gpu-backend vulkan -dev 0 \
+        -m "$model" -f "$wav" -l "$lang" --transcript-mode clean -nt -np
+)

@@ -416,6 +416,75 @@
 (global-set-key (kbd "M-Q") 'my/unfill-paragraph)
 ;; --- end custom function unfill-paragraph ---
 
+;; --- custom function my/dictate 'C-c d' ---
+; Local speech-to-text with Cohere Transcribe 2 (CrispASR, Vulkan on the M2 GPU).
+; First C-c d records; the second transcribes and inserts at the spot where
+; recording started. C-u C-c d asks for the language (en ko ja ...).
+(defvar my/dictate-language "en" "Default language code for `my/dictate'.")
+(defvar my/dictate-crispasr-dir (expand-file-name "~/Documents/local_build/CrispASR"))
+(defvar my/dictate--recorder nil)
+
+(defun my/dictate (&optional lang)
+  "Toggle dictation: start recording, or stop and insert the transcript.
+With a prefix argument, prompt for the language code LANG."
+  (interactive (list (and current-prefix-arg
+                          (read-string "Language: " nil nil my/dictate-language))))
+  (if (process-live-p my/dictate--recorder)
+      (signal-process my/dictate--recorder 'SIGTERM)
+    (let ((wav (make-temp-file "dictation_" nil ".wav"))
+          (lang (or lang my/dictate-language))
+          (marker (point-marker)))
+      (setq my/dictate--recorder
+            (make-process
+             :name "dictate-rec" :connection-type 'pipe :noquery t
+             :command (list "arecord" "-q" "-f" "S16_LE" "-r" "16000" "-c" "1" wav)
+             :sentinel (lambda (proc _event)
+                         (unless (process-live-p proc)
+                           (my/dictate--transcribe wav lang marker)))))
+      (message "Recording (%s)... %s again to stop"
+               lang (substitute-command-keys "\\[my/dictate]")))))
+
+(defun my/dictate--transcribe (wav lang marker)
+  "Transcribe WAV in LANG asynchronously and insert the text at MARKER."
+  (message "Transcribing...")
+  (let ((out (generate-new-buffer " *dictate*")))
+    (make-process
+     :name "dictate-asr" :buffer out :connection-type 'pipe :noquery t
+     :stderr (get-buffer-create " *dictate-log*")
+     :command (list (expand-file-name "build/bin/crispasr" my/dictate-crispasr-dir)
+                    "--gpu-backend" "vulkan" "-dev" "0"
+                    "-m" (expand-file-name "models/cohere-transcribe-2-q5_k.gguf"
+                                           my/dictate-crispasr-dir)
+                    "-f" wav "-l" lang "--transcript-mode" "clean" "-nt" "-np")
+     :sentinel
+     (lambda (proc _event)
+       (unless (process-live-p proc)
+         (delete-file wav)
+         (let ((text (string-trim (replace-regexp-in-string
+                                   "\n+" " " (with-current-buffer out (buffer-string))))))
+           (kill-buffer out)
+           (cond
+            ((/= 0 (process-exit-status proc))
+             (message "Dictation failed; see buffer \" *dictate-log*\""))
+            ((string-empty-p text) (message "No speech detected"))
+            ((not (buffer-live-p (marker-buffer marker)))
+             (kill-new text)
+             (message "Buffer gone; transcript copied to kill ring"))
+            (t
+             (with-current-buffer (marker-buffer marker)
+               (condition-case nil
+                   (progn (goto-char marker)
+                          (unless (or (bolp) (memq (char-before) '(?\s ?\t)))
+                            (insert " "))
+                          (insert text)
+                          (message "Dictated: %s" text))
+                 (buffer-read-only
+                  (kill-new text)
+                  (message "Read-only buffer; transcript copied to kill ring"))))))))))))
+
+(global-set-key (kbd "C-c d") 'my/dictate)
+;; --- end custom function my/dictate ---
+
 ; Start emacs maximized
 (setq initial-frame-alist (quote ((fullscreen . maximized))))
 

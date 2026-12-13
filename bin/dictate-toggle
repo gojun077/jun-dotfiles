@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+#
+# Push-to-talk dictation for sway (bound to $mod+Shift+d).
+# First run starts recording; the next run stops it, transcribes with Cohere
+# Transcribe 2 (CrispASR, Vulkan on the M2 GPU), copies the text to the
+# clipboard, and types it into the focused window with wtype (pastes in Rex).
+# Language: DICTATE_LANG (default en), same codes as the dictate() function.
+
+set -uo pipefail
+
+lang="${DICTATE_LANG:-en}"
+crispasr_dir="$HOME/Documents/local_build/CrispASR"
+model="$crispasr_dir/models/cohere-transcribe-2-q5_k.gguf"
+state="${XDG_RUNTIME_DIR:-/tmp}/dictate-toggle"
+pidfile="$state.pid"
+wav="$state.wav"
+
+notify() { notify-send -a dictate -t 3000 "$@"; }
+
+rec=$(cat "$pidfile" 2>/dev/null)
+if [ -z "$rec" ] || ! kill -0 "$rec" 2>/dev/null; then
+    arecord -q -f S16_LE -r 16000 -c 1 "$wav" &
+    echo $! >"$pidfile"
+    notify "🎙️ Recording ($lang)" "Press Super+Shift+d again to stop."
+    exit 0
+fi
+
+# arecord finalizes the WAV header on SIGTERM (background jobs start with
+# SIGINT ignored); wait until it has exited.
+kill -TERM "$rec"
+while kill -0 "$rec" 2>/dev/null; do sleep 0.05; done
+rm -f "$pidfile"
+
+notify "📝 Transcribing..."
+text=$("$crispasr_dir/build/bin/crispasr" --gpu-backend vulkan -dev 0 \
+    -m "$model" -f "$wav" -l "$lang" --transcript-mode clean -nt -np |
+    tr -s '\n' ' ' | sed 's/^ *//; s/ *$//')
+status=$?
+rm -f "$wav"
+
+if [ "$status" -ne 0 ]; then
+    notify -u critical "Dictation failed" "crispasr exited with status $status."
+    exit "$status"
+elif [ -z "$text" ]; then
+    notify "No speech detected"
+    exit 0
+fi
+
+wl-copy -- "$text"
+
+# Rex Rune reads some virtual keys by physical position (wtype's keycodes
+# for Backspace, Tab, F1-F12, keypad), garbling typed text and sending stray
+# keys that can quit Amp. Paste there instead; elsewhere, type.
+app=$(swaymsg -t get_tree | jq -r '.. | objects | select(.focused? == true) | .app_id // empty')
+if [ "$app" = dev.shuv.rex-rune ]; then
+    wtype -M ctrl -M shift v -m shift -m ctrl
+else
+    wtype -- "$text"
+fi
