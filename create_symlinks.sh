@@ -210,6 +210,10 @@ case "$HOSTNAME" in
     # bin-pkg config
     mkdir -p "$HOME/.config/bin"
     create_sym "$HOME/.config/bin/config.json"  "$DOTFILES/bin-pkg/mbair-asahi-config.json"
+
+    # Rex multiplexer (server keybindings; GUI client is Rex Rune for now)
+    mkdir -p "$HOME/.config/rex"
+    create_sym "$HOME/.config/rex/init.lua" "$DOTFILES/rex/init.lua"
     ;;
 
   # -----------------------------------------------------------------------
