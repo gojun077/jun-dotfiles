@@ -4,11 +4,27 @@
 --
 -- Created on: Tue 27 Oct 2026
 -- Created by: gopeterjun@naver.com
--- Last Updated: Mon 02 Nov 2026
+-- Last Updated: Sun 13 Dec 2026
 --
 -- Rex multiplexer configuration for macOS and Linux.
 -- Validate with: rex config check
 -- Apply with:    rex config reload
+--
+-- One file serves both platforms. Each server runs init.lua on its own host,
+-- so `is_macos` describes that server's machine. Rex.app always uses its
+-- bundled Mac server's copy (even for sessions on remote hosts), so it
+-- always takes the macOS path; Rex Rune uses the server it connects to.
+-- macOS: Rex.app client, AeroSpace + Maccy global hotkeys.
+-- Linux: Rex Rune client (dev.shuv.rex-rune, until Superlogical ships an
+--   official Linux client), sway with $mod = Super.
+--
+-- Modifiers: every custom binding uses the tmux-style Ctrl+B prefix, which
+-- means the same thing on both platforms. `cmd` is Super on Linux (Rex Rune
+-- shows it as Super), and sway grabs Super+digit, Super+arrow, etc. before
+-- Rex sees them, so no Cmd/Super bindings are added here.
+
+local uname = rex.exec({ "/usr/bin/uname", "-s" })
+local is_macos = uname ~= nil and uname.stdout:match("^Darwin") ~= nil
 
 -- ============================================================================
 -- macOS Client Typography, Cursor & Ghostty Dark Theme (Rex.app UserDefaults)
@@ -87,6 +103,11 @@ local custom_themes_json = string.format(
   table.concat(ansi_json, ",")
 )
 
+-- Rex Rune keeps its own font, cursor, and theme in
+-- ~/.config/rex-rune/workspace.json (set in its Settings), so this block
+-- only runs on macOS.
+if is_macos then
+
 -- Typography (Monofur Nerd Font Mono, size 16)
 rex.exec({
   "/usr/bin/defaults", "write", "com.superlogical.rex",
@@ -129,6 +150,8 @@ rex.exec({
   "Workspace.darkUsesExtendedThemePalette", "-bool", "false",
 })
 
+end -- is_macos
+
 -- ============================================================================
 -- Tmux Muscle-Memory Keybindings (Prefix: Ctrl+B)
 -- ============================================================================
@@ -152,15 +175,17 @@ rex.bind("ctrl+b>0", "client.tab.goto", { index = 10 })
 
 local tab_jump_buffers = {}
 
+-- Key modes belong to a client, so buffer per client: two clients attached
+-- to one session must not share (or clear) each other's digits.
 local function tab_jump_key(ctx)
-  return (ctx and (ctx.session_id or ctx.client_id)) or "default"
+  return (ctx and (ctx.client_id or ctx.session_id)) or "default"
 end
 
 rex.mode("tab-jump", { exclusive = true })
 
 rex.action{
   name        = "tab_jump_start",
-  title       = "Jump to Tab by Number…",
+  title       = "Jump to Tab by Number...",
   category    = "Tab",
   description = "Enter tab-jump mode: type a multi-digit tab number and press Enter.",
   run         = function(ctx, args)
@@ -335,6 +360,12 @@ rex.bind("ctrl+b>x", "pane.close")
 -- if AeroSpace is off). Each action stays reachable via the Ctrl+B prefix
 -- above, except where noted. Spellings must match the defaults exactly
 -- (e.g. cmd+[Digit1] is the physical digit key, distinct from cmd+1).
+--
+-- These match Rex.app's defaults only. Rex Rune ships none of these keys,
+-- so for Rune each unbind warns `nothing is bound to "cmd+..."` in
+-- `rex -C <client> keymap`. The block is macOS-only; Rex.app always loads
+-- its bundled Mac server's copy of this file, so it always runs for Rex.app.
+if is_macos then
 
 -- Cmd+0..9: AeroSpace `workspace N` vs Rex `client.tab.goto` for 1..9
 -- (Cmd+9 is Rex "last tab", index -1; Cmd+0 is Rex `client.font.reset`).
@@ -364,6 +395,8 @@ rex.unbind("cmd+/")
 -- palette (`client.palette.toggle`). Open the palette instead with:
 --   rex do client.palette.toggle
 rex.unbind("shift+cmd+p")
+
+end -- is_macos
 
 -- Deliberately kept: Cmd+, (Rex Settings) -- no Ctrl+B replacement bound.
 
