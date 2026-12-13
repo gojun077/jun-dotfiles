@@ -57,4 +57,13 @@ vterm_printf() {
         printf "\e]%s\e\\" "$1"
     fi
 }
+
+# The Rex server (rex.service) starts at boot because of lingering, before
+# sway exports WAYLAND_DISPLAY/DISPLAY, so its terminals lack them and GUI
+# apps like imv fail. Import the current values from the systemd user manager.
+if [ "$TERM_PROGRAM" = rex ]; then
+  eval "$(systemctl --user show-environment \
+    | grep -E '^(WAYLAND_DISPLAY|DISPLAY|SWAYSOCK|I3SOCK)=' \
+    | sed 's/^/export /')"
+fi
 # vim: ts=2 sw=2 et :
