@@ -1,6 +1,17 @@
 {
     "default_path": "/home/jundora/.local/bin",
     "bins": {
+        "/home/jundora/.local/bin/actionlint": {
+            "path": "/home/jundora/.local/bin/actionlint",
+            "remote_name": "actionlint",
+            "version": "v1.7.12",
+            "hash": "ac0323433c2853ec3fb978c611430c5b3dc5d43c58d1a1ec031b00ab572beb60",
+            "url": "https://github.com/rhysd/actionlint/releases",
+            "provider": "github",
+            "package_path": "actionlint",
+            "selected_asset": "actionlint_1.7.12_linux_arm64.tar.gz",
+            "pinned": false
+        },
         "/home/jundora/.local/bin/bin": {
             "path": "/home/jundora/.local/bin/bin",
             "remote_name": "bin_0.30.0_linux_arm64",
@@ -26,9 +37,9 @@
         "/home/jundora/.local/bin/dolt": {
             "path": "/home/jundora/.local/bin/dolt",
             "remote_name": "dolt",
-            "version": "v2.8.3",
-            "hash": "21843028f6fd9e719a2c760833bcb3f1ee83f6d9548ca3025f56f38b16cce9c5",
-            "url": "https://github.com/dolthub/dolt/releases/tag/v2.8.3",
+            "version": "v2.8.4",
+            "hash": "0aa483e1f7dfa82365f61ff8246afccd0a4ccf8dc988ae60762012bf8fcda553",
+            "url": "https://github.com/dolthub/dolt/releases/tag/v2.8.4",
             "provider": "github",
             "package_path": "dolt-linux-arm64/bin/dolt",
             "selected_asset": "dolt-linux-arm64.tar.gz",
@@ -114,12 +125,12 @@
         "/home/jundora/.local/bin/rex-rune": {
             "path": "/home/jundora/.local/bin/rex-rune",
             "remote_name": "rex-rune",
-            "version": "v0.20.0",
-            "hash": "152e708a7fb9bd16efe5c6cf3fca4673c9483541ad3247826dba9251527ffe99",
-            "url": "https://github.com/shuv1337/rex-rune/releases",
+            "version": "v0.21.0",
+            "hash": "465ee01d23686f9e840400880884e1d58c6a468897fa9bdb27ed7aa0b1d55927",
+            "url": "https://github.com/shuv1337/rex-rune/releases/tag/v0.21.0",
             "provider": "github",
-            "package_path": "rex-rune-0.20.0-aarch64-linux-gnu/bin/rex-rune",
-            "selected_asset": "rex-rune-0.20.0-aarch64-linux-gnu.tar.gz",
+            "package_path": "rex-rune-0.21.0-aarch64-linux-gnu/bin/rex-rune",
+            "selected_asset": "rex-rune-0.21.0-aarch64-linux-gnu.tar.gz",
             "pinned": false
         },
         "/home/jundora/.local/bin/yt-dlp": {
