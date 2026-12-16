@@ -116,6 +116,7 @@ printf "\n--- Shared base symlinks ---\n"
 create_sym "$HOME/.vimrc"           "$DOTFILES/vimrc"
 create_sym "$HOME/.screenrc"        "$DOTFILES/screenrc"
 create_sym "$HOME/.shellcheckrc"    "$DOTFILES/shellcheckrc"
+create_sym "$HOME/.npmrc"           "$DOTFILES/npmrc"
 
 # Ghostty (platform-specific configuration)
 case "$(uname -s)" in

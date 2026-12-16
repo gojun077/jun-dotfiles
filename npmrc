@@ -1,0 +1,12 @@
+# npm user config, linked to ~/.npmrc by create_symlinks.sh on all hosts.
+#
+# Global installs go under ~/.local, so `npm install -g` needs no sudo and
+# their commands land in ~/.local/bin, which every bash_profile puts on
+# PATH. Tools that find their install with `npm root -g`, such as
+# `tvly update`, then match the agent CLIs that pj-gtd-org's
+# `make agent-deps` installs with `npm install --global --prefix ~/.local`.
+#
+# This file is public. `npm login` and `npm config set` write to ~/.npmrc,
+# so never commit an auth token here; keep registry credentials in the
+# encrypted dotfiles-enc repo or in an NPM_TOKEN environment variable.
+prefix=${HOME}/.local
