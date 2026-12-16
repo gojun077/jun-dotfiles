@@ -363,4 +363,3 @@ bindsym --to-code $mod+x exec wtype -k XF86Cut
 
 # keybindings using 'wtype' wayland virtual keyboard
 bindsym --to-code $mod+a exec wtype -M ctrl a -m ctrl
-bindsym --to-code $mod+f exec wtype -M ctrl f -m ctrl
