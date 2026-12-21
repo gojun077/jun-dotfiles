@@ -10,3 +10,10 @@
 # so never commit an auth token here; keep registry credentials in the
 # encrypted dotfiles-enc repo or in an NPM_TOKEN environment variable.
 prefix=${HOME}/.local
+
+# GitHub Packages auth for Cohere's north repo, which needs it in the
+# user-level ~/.npmrc because pnpm 10.34+ ignores credentials in a project
+# .npmrc. This is an environment reference, not a token: the macOS bashrc
+# pnpm wrapper sets GITHUB_TOKEN from `gh auth token`. Where GITHUB_TOKEN is
+# unset, npm ignores the line and pnpm prints a harmless warning.
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
