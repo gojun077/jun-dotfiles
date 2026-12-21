@@ -7,3 +7,4 @@
 .agent-shell
 .antigravitycli/
 *.so
+/.amp/

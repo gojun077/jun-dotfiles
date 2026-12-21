@@ -446,6 +446,23 @@ if [[ "$(uname -s)" = "Linux" ]] && command -v rex &>/dev/null; then
              "$DOTFILES/rex/rex.service.d/override.conf"
 fi
 
+# Amp system plugins (macOS and Linux hosts with amp installed). Amp loads
+# ~/.config/amp/plugins/*.ts with Bun, which resolves the symlink, so
+# rex-doorbell still finds listen.lua beside its real index.ts. Do not also
+# install it as a project plugin (<workspace>/.amp/plugins/): loaded twice,
+# it registers rex_doorbell_arm twice.
+case "$(uname -s)" in
+  Darwin|Linux)
+    # The Amp installer puts amp in ~/.local/bin, which a non-login shell
+    # may not have on PATH yet.
+    if { command -v amp &>/dev/null || [[ -x "$HOME/.local/bin/amp" ]]; } &&
+       [[ -f "$DOTFILES/amp/plugins/rex-doorbell/index.ts" ]]; then
+      create_sym "$HOME/.config/amp/plugins/rex-doorbell.ts" \
+                 "$DOTFILES/amp/plugins/rex-doorbell/index.ts"
+    fi
+    ;;
+esac
+
 # Amp runner systemd user unit (Linux hosts with amp-runner from dotfiles-enc)
 if [[ "$(uname -s)" = "Linux" ]] && \
    [[ -x "$HOME/Documents/repos/encrypted/dotfiles-enc/bin/amp-runner" ]]; then
