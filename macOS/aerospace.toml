@@ -1,7 +1,7 @@
 # ~/.aerospace.toml
 #
 # Created on: Thu 12 Mar 2026
-# Last Updated: Fri 13 Mar 2026
+# Last Updated: Mon 21 Dec 2026
 #
 # Tiling Window Manager for MacOS
 
@@ -9,7 +9,7 @@
 # Place a copy of this config to ~/.aerospace.toml
 # After that, you can edit ~/.aerospace.toml to your liking
 
-
+config-version = 2  # if omitted, 'config-version = 1' is assumed
 on-focus-changed = ['move-mouse monitor-lazy-center']
 # You can use it to add commands that run after login to macOS user session.
 # 'start-at-login' needs to be 'true' for 'after-login-command' to work
