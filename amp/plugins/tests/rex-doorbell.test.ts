@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from 'bun:test'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 
@@ -30,14 +30,17 @@ const frame = (n: number, kind: string, reason: string, extra = {}) => JSON.stri
 const flush = () => new Promise(resolve => setImmediate(resolve))
 
 async function setup(rejectAppend: boolean | 'hang' | ((content: string) => Promise<void>) = false) {
-  const root = mkdtempSync(resolve(tmpdir(), 'doorbell-offline-'))
+  const root = realpathSync(mkdtempSync(resolve(tmpdir(), 'doorbell-offline-')))
   const dir = resolve(root, '.agents/bin/rex-doorbell')
   mkdirSync(dir, {recursive: true})
-  copyFileSync(resolve(import.meta.dir, '../rex-doorbell/index.ts'), resolve(dir, 'index.ts'))
+  for (const file of ['index.ts', 'core.ts']) copyFileSync(resolve(import.meta.dir, '../rex-doorbell', file), resolve(dir, file))
+  // Load through a symlink from another directory, as ~/.config/amp/plugins/ does.
+  const link = resolve(root, 'plugins/rex-doorbell.ts')
+  mkdirSync(resolve(root, 'plugins')); symlinkSync(resolve(dir, 'index.ts'), link)
   const tools: Record<string, any> = {}
   let dispose = async () => {}
   const delivered: {target: string, content: string}[] = []
-  const plugin = (await import(resolve(dir, 'index.ts'))).default
+  const plugin = (await import(link)).default
   const api = {
     logger: {log() {}}, onDispose(fn: typeof dispose) { dispose = fn }, on() {},
     registerTool(tool: any) { tools[tool.name] = tool },
@@ -55,7 +58,7 @@ async function setup(rejectAppend: boolean | 'hang' | ((content: string) => Prom
   const arm = async (n = 1, options = {}) => JSON.parse(await tools.rex_doorbell_arm.execute({...pane(n), ...options}, ctx))
   const list = async () => JSON.parse(await tools.rex_doorbell_list.execute({}, ctx))
   const cancel = async (n = 1, options = {}) => JSON.parse(await tools.rex_doorbell_cancel.execute({...pane(n), ...options}, ctx))
-  return {arm, list, cancel, ctx, delivered, tools, dispose: () => dispose(), controller,
+  return {arm, list, cancel, ctx, dir, delivered, tools, dispose: () => dispose(), controller,
     log: () => readFileSync(resolve(root, '.amp/in/rex-doorbell.jsonl'), 'utf8'),
     reload: async () => { await dispose(); plugin(api) },
   }
@@ -262,7 +265,7 @@ test('spawn failure evicts reservation and native invocation has no autostart pl
   const pending = h.arm(1, {timeoutSeconds: 30})
   const args = commands[1]
   expect(args.slice(0, 5)).toEqual(['rex', '--autostart=false', '--timeout', '2s', 'do'])
-  expect(args[5]).toEndWith('/rex-doorbell/listen.lua')
+  expect(args[5]).toBe(resolve(h.dir, 'listen.lua'))
   expect(args.slice(6, 11)).toEqual(['-s', pane().session, '--for', '45s', '--fail-fast'])
   expect(JSON.parse(args[12])).toEqual({...pane(), seconds: 30})
   children[0].stdout.write(frame(1, 'armed', 'subscribed')); await pending

@@ -463,6 +463,23 @@ case "$(uname -s)" in
     ;;
 esac
 
+# Pi global extensions (macOS and Linux hosts with Pi installed). Pi loads
+# ~/.pi/agent/extensions/*.ts with jiti, which resolves the symlink, so the
+# rex-doorbell Pi adapter still finds core.ts and listen.lua beside pi.ts.
+# Link pi.ts, never index.ts: the Amp adapter does not load in Pi. Do not
+# also install it as a project extension (<workspace>/.pi/extensions/).
+case "$(uname -s)" in
+  Darwin|Linux)
+    # pi is often installed under fnm, which a non-login shell may not have
+    # on PATH, so an existing ~/.pi/agent also counts.
+    if { command -v pi &>/dev/null || [[ -d "$HOME/.pi/agent" ]]; } &&
+       [[ -f "$DOTFILES/amp/plugins/rex-doorbell/pi.ts" ]]; then
+      create_sym "$HOME/.pi/agent/extensions/rex-doorbell.ts" \
+                 "$DOTFILES/amp/plugins/rex-doorbell/pi.ts"
+    fi
+    ;;
+esac
+
 # Amp runner systemd user unit (Linux hosts with amp-runner from dotfiles-enc)
 if [[ "$(uname -s)" = "Linux" ]] && \
    [[ -x "$HOME/Documents/repos/encrypted/dotfiles-enc/bin/amp-runner" ]]; then
