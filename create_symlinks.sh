@@ -480,6 +480,24 @@ case "$(uname -s)" in
     ;;
 esac
 
+# Cursor agent doorbell CLI and Cursor-only skill (macOS and Linux hosts with
+# Cursor agent installed). Cursor has no in-process TS extension wake API, so
+# it uses native background shell completion (backgroundWorkRegistry) via
+# rex-doorbell-watch, sharing core.ts and listen.lua. Link the skill into
+# ~/.cursor/skills/ (not ~/.agents/skills/) so Amp and Pi do not load it.
+case "$(uname -s)" in
+  Darwin|Linux)
+    if { command -v agent &>/dev/null || command -v cursor-agent &>/dev/null ||
+         [[ -x "$HOME/.local/bin/agent" ]]; } &&
+       [[ -x "$DOTFILES/amp/plugins/rex-doorbell/rex-doorbell-watch" ]]; then
+      create_sym "$HOME/.local/bin/rex-doorbell-watch" \
+                 "$DOTFILES/amp/plugins/rex-doorbell/rex-doorbell-watch"
+      create_sym "$HOME/.cursor/skills/rex-doorbell" \
+                 "$DOTFILES/amp/plugins/rex-doorbell/cursor-skill"
+    fi
+    ;;
+esac
+
 # Amp runner systemd user unit (Linux hosts with amp-runner from dotfiles-enc)
 if [[ "$(uname -s)" = "Linux" ]] && \
    [[ -x "$HOME/Documents/repos/encrypted/dotfiles-enc/bin/amp-runner" ]]; then

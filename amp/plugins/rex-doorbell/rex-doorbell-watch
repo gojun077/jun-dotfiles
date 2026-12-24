@@ -1,0 +1,46 @@
+#!/bin/sh
+# Launcher for the Cursor rex-doorbell CLI adapter (cursor.ts).
+# Resolves symlinks (capped at 16 hops) so ~/.local/bin/rex-doorbell-watch
+# finds cursor.ts, core.ts, and listen.lua beside the real source, then replaces
+# itself with bun or node (>= 22.18, or >= 23.6 on the 23.x line, or >= 24).
+set -eu
+
+SELF="$0"
+HOPS=0
+while [ -L "$SELF" ]; do
+  HOPS=$((HOPS + 1))
+  if [ "$HOPS" -gt 16 ]; then
+    printf 'rex-doorbell-watch: symlink hop limit exceeded while resolving %s\n' "$0" >&2
+    exit 1
+  fi
+  DIR=$(CDPATH= cd -- "$(dirname -- "$SELF")" && pwd)
+  TARGET=$(readlink "$SELF")
+  case "$TARGET" in
+    /*) SELF="$TARGET" ;;
+    *)  SELF="$DIR/$TARGET" ;;
+  esac
+done
+DIR=$(CDPATH= cd -- "$(dirname -- "$SELF")" && pwd)
+SCRIPT="$DIR/cursor.ts"
+
+# Run from the script's own directory so bun does not pick up .env or bunfig.toml
+# from an untrusted workspace cwd.
+cd "$DIR"
+
+if command -v bun >/dev/null 2>&1; then
+  exec bun "$SCRIPT" "$@"
+elif command -v node >/dev/null 2>&1; then
+  NODE_VER=$(node -p 'process.versions.node' 2>/dev/null || echo '0.0.0')
+  NODE_MAJ=$(printf '%s' "$NODE_VER" | cut -d. -f1)
+  NODE_MIN=$(printf '%s' "$NODE_VER" | cut -d. -f2)
+  if [ "$NODE_MAJ" -ge 24 ] ||
+     { [ "$NODE_MAJ" -eq 23 ] && [ "$NODE_MIN" -ge 6 ]; } ||
+     { [ "$NODE_MAJ" -eq 22 ] && [ "$NODE_MIN" -ge 18 ]; }; then
+    exec node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning "$SCRIPT" "$@"
+  fi
+  printf 'rex-doorbell-watch: node %s lacks default TypeScript stripping; requires bun or node >= 22.18 (23.6+ on 23.x, or 24+)\n' "$NODE_VER" >&2
+  exit 127
+else
+  printf 'rex-doorbell-watch: requires bun or node (>= 22.18) on PATH\n' >&2
+  exit 127
+fi
