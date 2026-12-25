@@ -4,7 +4,7 @@ Amp shows no "input context used" indicator and compacts a thread automatically 
 
 ## What it does
 
-- **Reading.** The newest assistant message that recorded usage, with `inputTokens + cacheReadInputTokens + cacheCreationInputTokens`. This is the provider's count for that request, the same number as `usage.totalInputTokens` in `amp threads export`.
+- **Reading.** The newest assistant message that recorded usage, with `inputTokens + cacheReadInputTokens + cacheCreationInputTokens`. This is the provider's count for that request, the same number as `usage.totalInputTokens` in `amp threads export`. Records whose sum is 0 are skipped: Claude models record one for most tool-call-only responses, on Linux and macOS alike, and kept they would read as a compaction (pj_gtd_org-chfl).
 - **Warn line (default 300,000).** One notice asking the agent to finish its step, record the state a successor needs, and continue.
 - **Land line (default 380,000).** One notice asking the agent to stop starting work, record state, and ask Peter whether to land the plane.
 - **Once per context window.** Each line fires once. Both arm again after a compaction, which the gauge recognizes as a request whose reading is below 80% of the request before it: context only grows within one window. Each check looks at the last 8 requests, so a fall is seen even when several requests finished since the previous check, and the new window starts even if its first notice is deferred or fails. Changing the lines does not arm them again. A thread that first reports past the land line gets the land notice only.

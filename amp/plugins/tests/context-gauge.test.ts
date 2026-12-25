@@ -72,11 +72,12 @@ test('readingsFrom adds fresh, cache-read and cache-creation input of each reque
   expect(tokensOf([assistant(null, null, 7_000)])).toEqual([7_000])
 })
 
-test('readingsFrom skips messages without usage and keeps the message ID', () => {
+test('readingsFrom skips messages without usage or with zero input, and keeps the message ID', () => {
   const user = {role: 'user', id: 'M-user', content: []} as any
   const unrecorded = {role: 'assistant', id: 'M-unrecorded', content: []} as any
   const recorded = assistant(41_000)
-  expect(readingsFrom([recorded, unrecorded, user])).toEqual([{id: recorded.id, tokens: 41_002}])
+  // Some requests record usage with no input at all (claude-opus-5-6 on Asahi Linux, Dec 2026).
+  expect(readingsFrom([recorded, unrecorded, assistant(0, 0, 0), user])).toEqual([{id: recorded.id, tokens: 41_002}])
   expect(readingsFrom([user, unrecorded])).toEqual([])
 })
 
@@ -140,6 +141,29 @@ test('a thread gets one steering notice per line and both again after a compacti
   expect(state.appends).toHaveLength(3)
   expect(logged().map(entry => [entry.event, entry.tokens])).toEqual([['warn', 301_234], ['land', 381_000], ['warn', 305_000]])
   expect(state.toasts).toHaveLength(3)
+})
+
+test('zero-input usage records neither repeat a notice nor stop a real compaction from re-arming it', async () => {
+  const {state, toolResult} = await setup()
+  const id = 'T-seat'
+  // That thread's lines, so the dotfiles copy, with lower defaults, can run this test unchanged.
+  state.config = {'contextGauge.warnTokens': 400_000, 'contextGauge.landTokens': 480_000}
+  const zero = () => { state.transcript[id] = [...(state.transcript[id] ?? []), assistant(0, 0, 0)] }
+  // Readings recorded in T-01a2abbf on 25 Dec 2026: a zero between two readings, and a zero as the newest.
+  await toolResult(id, 436_950)
+  zero()
+  await toolResult(id, 438_460)
+  zero()
+  state.handlers['tool.result']({thread: {id}})
+  await flush()
+  await toolResult(id, 440_000)
+  expect(state.appends.map(entry => entry.content.match(/sent ([\d,]+) input/)?.[1])).toEqual(['436,950'])
+  // That thread's real compaction, from 438,460 to 58,972, with a zero beside it.
+  zero()
+  await toolResult(id, 58_972)
+  zero()
+  await toolResult(id, 405_000)
+  expect(state.appends.map(entry => entry.content.match(/sent ([\d,]+) input/)?.[1])).toEqual(['436,950', '405,000'])
 })
 
 test('parallel tool results of one request send one notice', async () => {

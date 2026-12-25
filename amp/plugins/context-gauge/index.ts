@@ -32,7 +32,9 @@ export function readingsFrom(messages: ThreadMessage[]): Reading[] {
   return messages.flatMap(message => {
     if (message.role !== 'assistant' || !message.usage) return []
     const {inputTokens, cacheReadInputTokens, cacheCreationInputTokens} = message.usage
-    return [{id: message.id, tokens: inputTokens + (cacheReadInputTokens ?? 0) + (cacheCreationInputTokens ?? 0)}]
+    const tokens = inputTokens + (cacheReadInputTokens ?? 0) + (cacheCreationInputTokens ?? 0)
+    // Some usage records carry no input at all (pj_gtd_org-chfl). Kept, they read as a compaction and repeat the notices.
+    return tokens > 0 ? [{id: message.id, tokens}] : []
   })
 }
 
