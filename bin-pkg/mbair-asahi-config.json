@@ -37,9 +37,9 @@
         "/home/jundora/.local/bin/dolt": {
             "path": "/home/jundora/.local/bin/dolt",
             "remote_name": "dolt",
-            "version": "v2.8.4",
-            "hash": "0aa483e1f7dfa82365f61ff8246afccd0a4ccf8dc988ae60762012bf8fcda553",
-            "url": "https://github.com/dolthub/dolt/releases/tag/v2.8.4",
+            "version": "v2.9.0",
+            "hash": "699252ecae2a482c3e671203e1d3b03c8cb2a33b9e8c8d73c9959140f4589294",
+            "url": "https://github.com/dolthub/dolt/releases/tag/v2.9.0",
             "provider": "github",
             "package_path": "dolt-linux-arm64/bin/dolt",
             "selected_asset": "dolt-linux-arm64.tar.gz",
@@ -59,12 +59,12 @@
         "/home/jundora/.local/bin/gh": {
             "path": "/home/jundora/.local/bin/gh",
             "remote_name": "gh",
-            "version": "v2.107.0",
-            "hash": "5570224fa0dd3c12f2a4cd32118d5321674f4418c618c2438881a1154bf7bcb4",
-            "url": "https://github.com/cli/cli/releases/tag/v2.107.0",
+            "version": "v2.108.0",
+            "hash": "d7f9fa5505fb353d7d9f885a63d5a5e18aa537a85311139a3d4f4e60c1437c36",
+            "url": "https://github.com/cli/cli/releases/tag/v2.108.0",
             "provider": "github",
-            "package_path": "gh_2.107.0_linux_arm64/bin/gh",
-            "selected_asset": "gh_2.107.0_linux_arm64.tar.gz",
+            "package_path": "gh_2.108.0_linux_arm64/bin/gh",
+            "selected_asset": "gh_2.108.0_linux_arm64.tar.gz",
             "pinned": false
         },
         "/home/jundora/.local/bin/git-filter-repo": {
@@ -92,9 +92,9 @@
         "/home/jundora/.local/bin/k3s": {
             "path": "/home/jundora/.local/bin/k3s",
             "remote_name": "k3s-arm64",
-            "version": "v1.37.3+k3s1",
-            "hash": "7bbdc4f00188922273a26ab6309a9faa5ae197bd9665a2c30f9449a51693af84",
-            "url": "https://github.com/k3s-io/k3s/releases/tag/v1.37.3%2Bk3s1",
+            "version": "v1.37.4+k3s1",
+            "hash": "01b36617b995c4f796072a711c52eb82631cb7340e0de07884b80ff6125118f0",
+            "url": "https://github.com/k3s-io/k3s/releases/tag/v1.37.4%2Bk3s1",
             "provider": "github",
             "package_path": "",
             "selected_asset": "k3s-arm64",
@@ -125,12 +125,12 @@
         "/home/jundora/.local/bin/rex-rune": {
             "path": "/home/jundora/.local/bin/rex-rune",
             "remote_name": "rex-rune",
-            "version": "v0.21.0",
-            "hash": "465ee01d23686f9e840400880884e1d58c6a468897fa9bdb27ed7aa0b1d55927",
-            "url": "https://github.com/shuv1337/rex-rune/releases/tag/v0.21.0",
+            "version": "v0.23.1",
+            "hash": "e7ab1a8ab502eb4cb094479b904dc4ae5cd450d7b806eaaf6e0b5d351d5d534c",
+            "url": "https://github.com/shuv1337/rex-rune/releases/tag/v0.23.1",
             "provider": "github",
-            "package_path": "rex-rune-0.21.0-aarch64-linux-gnu/bin/rex-rune",
-            "selected_asset": "rex-rune-0.21.0-aarch64-linux-gnu.tar.gz",
+            "package_path": "rex-rune-0.23.1-aarch64-linux-gnu/bin/rex-rune",
+            "selected_asset": "rex-rune-0.23.1-aarch64-linux-gnu.tar.gz",
             "pinned": false
         },
         "/home/jundora/.local/bin/yt-dlp": {
