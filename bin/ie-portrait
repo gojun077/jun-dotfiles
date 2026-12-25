@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Convert master character artwork into canonical Infinity Engine BMP portraits.
+
+Supports Classic Baldur's Gate 1 + TotSC, Classic BG2: SoA + ToB, BGT,
+and Extended 3-size S/M/L sets (ToB epilogues / BG:EE / EET / GemRB).
+"""
+
+import argparse
+import os
+import re
+import struct
+import sys
+from pathlib import Path
+from typing import Iterable, List, Tuple
+
+try:
+    from PIL import Image, ImageDraw, ImageFilter
+except ImportError:
+    print("Error: Pillow is required (pip install pillow).", file=sys.stderr)
+    sys.exit(1)
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+
+
+def sanitize_resref(name: str) -> str:
+    """Derive a valid 1-7 character uppercase ASCII Infinity Engine base name."""
+    cleaned = re.sub(r"[^A-Za-z0-9_]", "", name).upper()
+    if not cleaned:
+        raise ValueError(f"Cannot derive a valid ASCII ResRef from '{name}'. Use --name.")
+    if len(cleaned) > 7:
+        cleaned = cleaned[:7]
+    return cleaned
+
+
+def crop_and_resize(
+    im: Image.Image,
+    target_w: int,
+    target_h: int,
+    top_bias: float = 0.25,
+    sharpen_small: bool = False,
+) -> Image.Image:
+    im = im.convert("RGB")
+    src_w, src_h = im.size
+    target_ratio = target_w / target_h
+    src_ratio = src_w / src_h
+
+    if src_ratio > target_ratio:
+        new_w = int(round(src_h * target_ratio))
+        left = (src_w - new_w) // 2
+        box = (left, 0, left + new_w, src_h)
+    else:
+        new_h = int(round(src_w / target_ratio))
+        excess = src_h - new_h
+        top = int(round(excess * max(0.0, min(1.0, top_bias))))
+        box = (0, top, src_w, top + new_h)
+
+    resized = im.crop(box).resize((target_w, target_h), Image.Resampling.LANCZOS)
+    if sharpen_small:
+        resized = resized.filter(ImageFilter.UnsharpMask(radius=0.6, percent=55, threshold=2))
+    return resized
+
+
+def save_bmp_24(im: Image.Image, path: Path) -> None:
+    im.convert("RGB").save(path, format="BMP")
+
+
+def save_bmp_8(im: Image.Image, path: Path) -> None:
+    quantized = im.convert("RGB").quantize(
+        colors=256,
+        method=Image.Quantize.MEDIANCUT,
+        dither=Image.Dither.FLOYDSTEINBERG,
+    )
+    quantized.save(path, format="BMP")
+
+
+def verify_bmp(path: Path, exp_w: int, exp_h: int, exp_bpp: int) -> int:
+    with open(path, "rb") as f:
+        hdr = f.read(54)
+    if hdr[:2] != b"BM":
+        raise ValueError(f"{path}: not a BMP file")
+    bi_size, bi_w, bi_h, _planes, bi_bpp, bi_comp = struct.unpack("<IiiHHI", hdr[14:34])
+    if bi_size != 40:
+        raise ValueError(f"{path}: expected BITMAPINFOHEADER (40B), got {bi_size}B")
+    if (bi_w, bi_h) != (exp_w, exp_h):
+        raise ValueError(f"{path}: expected {exp_w}x{exp_h}, got {bi_w}x{bi_h}")
+    if bi_bpp != exp_bpp:
+        raise ValueError(f"{path}: expected {exp_bpp}-bit, got {bi_bpp}-bit")
+    if bi_comp != 0:
+        raise ValueError(f"{path}: expected uncompressed BI_RGB (0), got {bi_comp}")
+    stem = path.stem
+    if len(stem) > 8 or not stem.isascii():
+        raise ValueError(f"{path}: ResRef '{stem}' exceeds 8-char ASCII limit")
+    return path.stat().st_size
+
+
+def collect_inputs(paths: Iterable[str]) -> List[Path]:
+    files: List[Path] = []
+    for raw in paths:
+        p = Path(raw).expanduser()
+        if p.is_dir():
+            for child in sorted(p.iterdir()):
+                if child.is_file() and child.suffix.lower() in IMAGE_EXTS:
+                    files.append(child)
+        elif p.is_file():
+            files.append(p)
+        else:
+            raise FileNotFoundError(f"Input not found: {raw}")
+    return files
+
+
+def build_contact_sheet(entries: List[Tuple[str, Path, Path]], out_path: Path) -> None:
+    cols = min(3, max(1, len(entries)))
+    cell_w, cell_h, pad, header_h = 200, 198, 16, 40
+    rows = (len(entries) + cols - 1) // cols
+    sheet = Image.new(
+        "RGB",
+        (pad + cols * (cell_w + pad), header_h + rows * (cell_h + pad) + pad),
+        (24, 21, 18),
+    )
+    draw = ImageDraw.Draw(sheet)
+    draw.text((pad, 12), "IE Portrait Preview (110x170 + 38x60)", fill=(235, 212, 165))
+    for idx, (code, path_l, path_s) in enumerate(entries):
+        r, c = divmod(idx, cols)
+        x = pad + c * (cell_w + pad)
+        y = header_h + r * (cell_h + pad)
+        with Image.open(path_l) as im_l, Image.open(path_s) as im_s:
+            sheet.paste(im_l.convert("RGB"), (x, y))
+            sheet.paste(im_s.convert("RGB"), (x + 122, y))
+        draw.text((x + 122, y + 66), "38x60", fill=(180, 170, 150))
+        draw.text((x, y + 174), code, fill=(235, 205, 140))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path, format="PNG")
+
+
+def convert_one(
+    src: Path,
+    code: str,
+    out_dir: Path,
+    fmt: str,
+    top_bias: float,
+    sharpen_small: bool,
+) -> Tuple[str, Path, Path]:
+    with Image.open(src) as im:
+        im_210 = crop_and_resize(im, 210, 330, top_bias=top_bias, sharpen_small=False)
+        im_110 = crop_and_resize(im, 110, 170, top_bias=top_bias, sharpen_small=False)
+        im_38 = crop_and_resize(im, 38, 60, top_bias=top_bias, sharpen_small=sharpen_small)
+
+    classic_dir = out_dir / "classic" if fmt == "both" else out_dir
+    ext_dir = out_dir / "extended" if fmt == "both" else out_dir
+    preview_l: Path = classic_dir / f"{code}L.bmp"
+    preview_s: Path = classic_dir / f"{code}S.bmp"
+
+    if fmt in ("classic", "both"):
+        classic_dir.mkdir(parents=True, exist_ok=True)
+        c_l = classic_dir / f"{code}L.bmp"
+        c_s = classic_dir / f"{code}S.bmp"
+        save_bmp_24(im_110, c_l)
+        save_bmp_8(im_38, c_s)
+        sz_l = verify_bmp(c_l, 110, 170, 24)
+        sz_s = verify_bmp(c_s, 38, 60, 8)
+        print(f"OK {code:7s} [classic ] {c_l.name} ({sz_l}B) + {c_s.name} ({sz_s}B, 8-bit)")
+        preview_l, preview_s = c_l, c_s
+
+    if fmt in ("extended", "both"):
+        ext_dir.mkdir(parents=True, exist_ok=True)
+        e_l = ext_dir / f"{code}L.bmp"
+        e_m = ext_dir / f"{code}M.bmp"
+        e_s = ext_dir / f"{code}S.bmp"
+        save_bmp_24(im_210, e_l)
+        save_bmp_24(im_110, e_m)
+        save_bmp_24(im_38, e_s)
+        sz_l = verify_bmp(e_l, 210, 330, 24)
+        sz_m = verify_bmp(e_m, 110, 170, 24)
+        sz_s = verify_bmp(e_s, 38, 60, 24)
+        print(f"OK {code:7s} [extended] {e_l.name} ({sz_l}B) + {e_m.name} ({sz_m}B) + {e_s.name} ({sz_s}B)")
+        if fmt == "extended":
+            preview_l, preview_s = e_m, e_s
+
+    return (code, preview_l, preview_s)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="ie-portrait",
+        description="Convert master artwork into verified Infinity Engine BMP portraits.",
+    )
+    parser.add_argument(
+        "inputs",
+        nargs="+",
+        help="Input image file(s) or directory of images (PNG/JPG/WebP/BMP).",
+    )
+    parser.add_argument(
+        "-o",
+        "--out",
+        default="./portraits_out",
+        help="Output directory (default: ./portraits_out).",
+    )
+    parser.add_argument(
+        "-n",
+        "--name",
+        help="Explicit 1-7 character ASCII base ResRef name (single input only).",
+    )
+    parser.add_argument(
+        "-f",
+        "--format",
+        choices=("classic", "extended", "both"),
+        default="classic",
+        help="classic = 110x170 L (24-bit) + 38x60 S (8-bit) [default]; "
+             "extended = 210x330 L + 110x170 M + 38x60 S (all 24-bit); "
+             "both = write classic/ and extended/ subfolders.",
+    )
+    parser.add_argument(
+        "--top-bias",
+        type=float,
+        default=0.25,
+        help="Vertical crop bias (0.0=top, 0.5=center) when source is taller than 7:11 (default: 0.25).",
+    )
+    parser.add_argument(
+        "--no-sharpen",
+        action="store_true",
+        help="Disable subtle unsharp mask on the 38x60 small portrait.",
+    )
+    parser.add_argument(
+        "--contact-sheet",
+        type=Path,
+        help="Optional PNG path for an actual-scale preview sheet.",
+    )
+    args = parser.parse_args()
+
+    files = collect_inputs(args.inputs)
+    if not files:
+        print("No supported image files found.", file=sys.stderr)
+        return 1
+    if args.name and len(files) > 1:
+        print("Error: --name can only be used with a single input file.", file=sys.stderr)
+        return 1
+
+    out_dir = Path(args.out).expanduser()
+    seen_codes = set()
+    entries: List[Tuple[str, Path, Path]] = []
+
+    for src in files:
+        code = sanitize_resref(args.name if args.name else src.stem)
+        if code in seen_codes:
+            raise ValueError(
+                f"Duplicate 7-char ResRef '{code}' from '{src.name}'. Rename input or pass --name."
+            )
+        seen_codes.add(code)
+        entries.append(
+            convert_one(
+                src=src,
+                code=code,
+                out_dir=out_dir,
+                fmt=args.format,
+                top_bias=args.top_bias,
+                sharpen_small=not args.no_sharpen,
+            )
+        )
+
+    if args.contact_sheet:
+        build_contact_sheet(entries, args.contact_sheet.expanduser())
+        print(f"Saved contact sheet: {args.contact_sheet}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
