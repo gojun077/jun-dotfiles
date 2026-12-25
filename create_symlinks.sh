@@ -7,7 +7,7 @@
 # Encrypted dotfiles (SSH keys, gitconfig, authinfo, etc.) are managed
 # separately by create_symlinks_enc.sh in the dotfiles-enc repo.
 #
-# Last updated: Tue 27 Oct 2026
+# Last updated: Fri 25 Dec 2026
 
 set -euo pipefail
 
@@ -215,6 +215,14 @@ case "$HOSTNAME" in
     # Rex multiplexer (server keybindings; GUI client is Rex Rune for now)
     mkdir -p "$HOME/.config/rex"
     create_sym "$HOME/.config/rex/init.lua" "$DOTFILES/rex/init.lua"
+
+    # GemRB (Baldur's Gate Trilogy). GemRB rewrites gem-baldur.ini through
+    # the symlink when it saves options, so quit the game before editing it.
+    create_sym "$HOME/.config/gemrb/gemrb.cfg" "$DOTFILES/gemrb/gemrb_asahi.cfg"
+    if [[ -d "$HOME/games/bgt/package/game" ]]; then
+      create_sym "$HOME/games/bgt/package/game/gem-baldur.ini" \
+                 "$DOTFILES/gemrb/gem-baldur.ini"
+    fi
     ;;
 
   # -----------------------------------------------------------------------
